@@ -1,0 +1,20 @@
+{
+  "name": "imersao-alura-arquitetura",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "canvas-confetti": "^1.9.3",
+    "page-flip": "^2.0.7"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.6.4",
+    "typescript": "^5.5.3",
+    "vite": "^5.3.3"
+  }
+}
