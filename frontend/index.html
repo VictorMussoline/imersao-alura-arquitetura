@@ -321,7 +321,7 @@
                             <div class="slot-name">Rafaela Ballerini</div>
                             <div class="slot-role">Alura / Tech Educator</div>
                         </div>
-                        <div class="sticker-slot">
+                        <div class="sticker-slot customizable-slot">
                             <div class="slot-number">#30</div>
                             <div class="slot-name">Você</div>
                             <div class="slot-role">Coloque sua figurinha aqui!</div>
@@ -369,6 +369,36 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- Modal de Personalização de Figurinha -->
+    <div id="custom-sticker-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <button id="modal-close" class="modal-close-btn" aria-label="Fechar">&times;</button>
+            <h3 class="modal-title">Crie Sua Figurinha!</h3>
+            <form id="custom-sticker-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="sticker-name">Seu Nome</label>
+                    <input type="text" id="sticker-name" name="nome" placeholder="Digite seu nome" required maxlength="35">
+                </div>
+                <div class="form-group">
+                    <label for="sticker-role">Seu Cargo / Tecnologia</label>
+                    <input type="text" id="sticker-role" name="cargo" placeholder="Ex: Desenvolvedor FullStack / Python" required maxlength="65">
+                </div>
+                <div class="form-group">
+                    <label>Sua Foto</label>
+                    <div id="drop-zone" class="drop-zone">
+                        <span class="drop-zone-text">Arraste sua foto aqui ou clique para selecionar</span>
+                        <input type="file" id="sticker-file" name="file" accept="image/*" required class="hidden-file-input">
+                        <div id="image-preview" class="image-preview hidden"></div>
+                    </div>
+                </div>
+                <button type="submit" id="btn-save-sticker" class="btn-primary">
+                    <span class="btn-text">Gerar Figurinha!</span>
+                    <div class="btn-loader hidden"></div>
+                </button>
+            </form>
         </div>
     </div>
 

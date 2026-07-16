@@ -254,3 +254,13 @@ def get_figurinha_by_id(figurinha_id: int) -> Optional[Figurinha]:
         if fig.id == figurinha_id:
             return fig
     return None
+
+def update_figurinha_db(figurinha_id: int, nome: str, cargo: str, imagem_url: str) -> Optional[Figurinha]:
+    """Atualiza em memória os dados de uma figurinha e retorna a figurinha modificada."""
+    for fig in FIGURINHAS_DB:
+        if fig.id == figurinha_id:
+            fig.nome = nome
+            fig.cargo = cargo
+            fig.imagem_url = imagem_url
+            return fig
+    return None

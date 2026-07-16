@@ -8,6 +8,8 @@ interface Figurinha {
     id: number;
     nome: string;
     imagem_url: string;
+    cargo: string;
+    categoria: string;
 }
 
 let isMuted = false;
@@ -485,5 +487,196 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Inicialmente oculta seta esquerda (página 0)
         btnPrev.classList.add("hidden");
+    }
+
+    // ===================================================
+    // CONTROLE DE PERSONALIZAÇÃO (Figurinha #30)
+    // ===================================================
+    const customModal = document.getElementById("custom-sticker-modal");
+    const modalClose = document.getElementById("modal-close");
+    const customForm = document.getElementById("custom-sticker-form") as HTMLFormElement | null;
+    const fileInput = document.getElementById("sticker-file") as HTMLInputElement | null;
+    const dropZone = document.getElementById("drop-zone");
+    const imagePreview = document.getElementById("image-preview");
+    const btnText = document.querySelector(".btn-text") as HTMLElement | null;
+    const btnLoader = document.querySelector(".btn-loader") as HTMLElement | null;
+    const customizableSlot = document.querySelector(".customizable-slot") as HTMLElement | null;
+
+    if (customizableSlot && customModal && modalClose && customForm && fileInput && dropZone && imagePreview) {
+        
+        // Abre o modal ao clicar no slot 30
+        customizableSlot.addEventListener("click", () => {
+            const nameEl = customizableSlot.querySelector(".slot-name");
+            const roleEl = customizableSlot.querySelector(".slot-role");
+            
+            const nameInput = document.getElementById("sticker-name") as HTMLInputElement | null;
+            const roleInput = document.getElementById("sticker-role") as HTMLInputElement | null;
+            
+            if (nameInput && nameEl && nameEl.textContent !== "Você") {
+                nameInput.value = nameEl.textContent || "";
+            }
+            if (roleInput && roleEl && roleEl.textContent !== "Coloque sua figurinha aqui!") {
+                roleInput.value = roleEl.textContent || "";
+            }
+            
+            // Se já estiver colada, o upload da foto é opcional
+            const jaColada = customizableSlot.classList.contains("slot-preenchido");
+            if (jaColada) {
+                fileInput.required = false;
+                const imgEl = customizableSlot.querySelector("img");
+                if (imgEl) {
+                    imagePreview.style.backgroundImage = `url(${imgEl.src})`;
+                    imagePreview.classList.remove("hidden");
+                }
+            } else {
+                fileInput.required = true;
+                imagePreview.style.backgroundImage = "";
+                imagePreview.classList.add("hidden");
+            }
+            
+            customModal.classList.remove("hidden");
+        });
+
+        // Fecha o modal
+        const fecharModal = () => {
+            customModal.classList.add("hidden");
+            customForm.reset();
+            imagePreview.style.backgroundImage = "";
+            imagePreview.classList.add("hidden");
+            fileInput.required = true;
+        };
+
+        modalClose.addEventListener("click", fecharModal);
+        
+        customModal.addEventListener("click", (e) => {
+            if (e.target === customModal) {
+                fecharModal();
+            }
+        });
+
+        // Clique no drop-zone aciona o input invisível
+        dropZone.addEventListener("click", () => {
+            fileInput.click();
+        });
+
+        // Eventos de arrastar e soltar (drag and drop)
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("drag-over");
+        });
+
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.classList.remove("drag-over");
+        });
+
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("drag-over");
+            
+            if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                mostrarPreview(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files && fileInput.files.length > 0) {
+                mostrarPreview(fileInput.files[0]);
+            }
+        });
+
+        const mostrarPreview = (file: File) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if (e.target && e.target.result) {
+                    imagePreview.style.backgroundImage = `url(${e.target.result})`;
+                    imagePreview.classList.remove("hidden");
+                }
+            };
+            reader.readAsDataURL(file);
+        };
+
+        // Envia o FormData para o Backend
+        customForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            // Ativa loader
+            if (btnText && btnLoader) {
+                btnText.textContent = "Gerando...";
+                btnLoader.classList.remove("hidden");
+            }
+
+            const formData = new FormData();
+            const nameInput = document.getElementById("sticker-name") as HTMLInputElement | null;
+            const roleInput = document.getElementById("sticker-role") as HTMLInputElement | null;
+
+            if (nameInput) formData.append("nome", nameInput.value);
+            if (roleInput) formData.append("cargo", roleInput.value);
+            
+            if (fileInput.files && fileInput.files.length > 0) {
+                formData.append("file", fileInput.files[0]);
+            }
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/figurinhas/30/upload`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!res.ok) {
+                    throw new Error("Erro ao realizar o upload.");
+                }
+
+                const figurinha: Figurinha = await res.json();
+
+                // Atualiza o slot com os novos dados
+                const slotNameEl = customizableSlot.querySelector(".slot-name");
+                const slotRoleEl = customizableSlot.querySelector(".slot-role");
+
+                if (slotNameEl) slotNameEl.textContent = figurinha.nome;
+                if (slotRoleEl) slotRoleEl.textContent = figurinha.cargo;
+
+                // Remove imagem anterior se houver
+                const imgAntiga = customizableSlot.querySelector("img");
+                if (imgAntiga) {
+                    imgAntiga.remove();
+                }
+
+                const img = document.createElement("img");
+                img.src = `${API_BASE_URL}${figurinha.imagem_url}?t=${Date.now()}`; // Força reload da imagem sem usar cache
+                img.alt = figurinha.nome;
+                img.className = "sticker-img";
+
+                img.onload = () => {
+                    customizableSlot.classList.add("slot-preenchido");
+                    playStickerPasteSound();
+                    
+                    confetti({
+                        particleCount: 40,
+                        angle: 120,
+                        spread: 60,
+                        origin: { x: 0.85, y: 0.75 },
+                        colors: ['#E6009E', '#A1006E', '#FF17A8', '#FAF5FA']
+                    });
+
+                    // Pequena celebração global extra
+                    setTimeout(() => {
+                        dispararGrandeCelebracao();
+                    }, 500);
+                };
+
+                customizableSlot.insertBefore(img, customizableSlot.firstChild);
+                fecharModal();
+
+            } catch (err: any) {
+                console.error(err);
+                alert("Erro ao personalizar sua figurinha. Verifique se o servidor do backend está ativo.");
+            } finally {
+                if (btnText && btnLoader) {
+                    btnText.textContent = "Gerar Figurinha!";
+                    btnLoader.classList.add("hidden");
+                }
+            }
+        });
     }
 });
